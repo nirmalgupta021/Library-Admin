@@ -1,0 +1,192 @@
+<div class="sidebar bg-white shadow-sm">
+  <div class="sidebar-header p-3 border-bottom">
+    <h6 class="mb-0 text-muted">NAVIGATION</h6>
+  </div>
+
+  <nav class="sidebar-nav">
+    <ul class="nav flex-column">
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active">
+          <i class="fas fa-tachometer-alt me-2"></i>
+          Dashboard
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a
+          class="nav-link"
+          data-bs-toggle="collapse"
+          href="#booksSubmenu"
+          role="button"
+          [attr.aria-expanded]="isBookMenuOpen"
+          (click)="toggleBookMenu()"
+        >
+          <i class="fas fa-book me-2"></i>
+          Book Management
+          <i class="fas fa-chevron-down ms-auto" [class.rotate-180]="isBookMenuOpen"></i>
+        </a>
+        <div class="collapse" id="booksSubmenu" [class.show]="isBookMenuOpen">
+          <ul class="nav flex-column ms-3">
+            <li class="nav-item">
+              <a class="nav-link sub-link" routerLink="/admin/books" routerLinkActive="active" [class.active]="isOnBooksListPage()">
+                <i class="fas fa-list me-2"></i>All Books
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link sub-link" routerLink="/admin/books/add" routerLinkActive="active" [class.active]="isOnAddBookPage()">
+                <i class="fas fa-plus me-2"></i>Add Book
+              </a>
+            </li>
+          </ul>
+        </div>
+      </li>
+
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/admin/members" routerLinkActive="active">
+          <i class="fas fa-users me-2"></i>
+          Members Management
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a
+          class="nav-link"
+          data-bs-toggle="collapse"
+          href="#donationsSubmenu"
+          role="button"
+          [attr.aria-expanded]="isDonationMenuOpen"
+          (click)="toggleDonationMenu()"
+        >
+          <i class="fas fa-heart me-2"></i>
+          Donations
+          <i class="fas fa-chevron-down ms-auto" [class.rotate-180]="isDonationMenuOpen"></i>
+        </a>
+        <div class="collapse" id="donationsSubmenu" [class.show]="isDonationMenuOpen">
+          <ul class="nav flex-column ms-3">
+            <li class="nav-item">
+              <a class="nav-link sub-link" routerLink="/admin/donations" routerLinkActive="active" [class.active]="isOnPendingDonationsPage()">
+                <i class="fas fa-clock me-2"></i>Pending Requests
+                <span class="badge bg-warning ms-auto" *ngIf="pendingDonationsCount > 0">
+                  {{ pendingDonationsCount }}
+                </span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link sub-link" routerLink="/admin/donations/history" routerLinkActive="active" [class.active]="isOnDonationHistoryPage()">
+                <i class="fas fa-history me-2"></i>History
+              </a>
+            </li>
+          </ul>
+        </div>
+      </li>
+
+      <!-- Simplified Complaints - Direct link instead of dropdown -->
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/admin/complaints" routerLinkActive="active">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          Complaints
+          <span class="badge bg-danger ms-auto" *ngIf="pendingComplaintsCount > 0">
+            {{ pendingComplaintsCount }}
+          </span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/admin/reports" routerLinkActive="active">
+          <i class="fas fa-chart-bar me-2"></i>
+          Reports & Analytics
+        </a>
+      </li>
+    </ul>
+  </nav>
+</div>
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { DonationService } from '../../../services/donation.service';
+import { ComplaintService } from '../../../services/complaint.service';
+import { filter } from 'rxjs/operators';
+
+@Component({
+  selector: 'app-sidebar',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './sidebar.component.html',
+  styleUrls: ['./sidebar.component.css']
+})
+export class SidebarComponent implements OnInit {
+  isBookMenuOpen = false;
+  isDonationMenuOpen = false;
+  // Removed isComplaintMenuOpen since no dropdown needed
+  pendingDonationsCount = 0;
+  pendingComplaintsCount = 0;
+
+  // Route tracking for exact matching
+  currentRoute: string = '';
+
+  constructor(
+    private donationService: DonationService,
+    private complaintService: ComplaintService,
+    private router: Router
+  ) {}
+
+  ngOnInit() {
+    this.loadPendingCounts();
+
+    // Track route changes for exact matching
+    this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe((event: NavigationEnd) => {
+        this.currentRoute = event.url;
+      });
+
+    // Set initial route
+    this.currentRoute = this.router.url;
+  }
+
+  toggleBookMenu() {
+    this.isBookMenuOpen = !this.isBookMenuOpen;
+  }
+
+  toggleDonationMenu() {
+    this.isDonationMenuOpen = !this.isDonationMenuOpen;
+  }
+
+  // Removed toggleComplaintMenu() since no dropdown needed
+
+  private loadPendingCounts() {
+    this.donationService.getPendingDonationsCount().subscribe({
+      next: (count) => this.pendingDonationsCount = count.data,
+      error: () => this.pendingDonationsCount = 0
+    });
+
+    this.complaintService.getPendingComplaints().subscribe({
+      next: (complaints) => this.pendingComplaintsCount = complaints.data.length,
+      error: () => this.pendingComplaintsCount = 0
+    });
+  }
+
+  // Book Management - Exact route checking methods
+  isOnBooksListPage(): boolean {
+    return this.currentRoute === '/admin/books';
+  }
+
+  isOnAddBookPage(): boolean {
+    return this.currentRoute === '/admin/books/add';
+  }
+
+  // Donations - Only 2 submenu items (Pending Requests & History)
+  isOnPendingDonationsPage(): boolean {
+    return this.currentRoute === '/admin/donations';
+  }
+
+  isOnDonationHistoryPage(): boolean {
+    return this.currentRoute === '/admin/donations/history';
+  }
+
+  // Removed complaint route checking methods since no dropdown needed
+}
+
+
+
+This paste expires in <1 hour. Public IP access. Share whatever you see with others in seconds with Context.Terms of ServiceReport this

@@ -1,0 +1,326 @@
+<div class="complaint-dashboard-container">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="h3 mb-0 text-gradient">Complaint Management</h2>
+      <p class="text-muted mb-0">Manage all customer complaints and support requests</p>
+    </div>
+    <div class="d-flex gap-2">
+      <!-- <button class="btn btn-primary" (click)="refreshData()" [disabled]="isLoading">
+        <i class="fas fa-sync me-2" [class.fa-spin]="isLoading"></i>Refresh
+      </button> -->
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="row g-4 mb-4">
+    <div class="col-xl-3 col-lg-6 col-md-6">
+      <div class="stat-card bg-primary">
+        <div class="stat-icon">
+          <i class="fas fa-comments"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ totalComplaints }}</h3>
+          <p>Total Complaints</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-lg-6 col-md-6">
+      <div class="stat-card bg-warning">
+        <div class="stat-icon">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ pendingComplaints }}</h3>
+          <p>Pending Review</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-lg-6 col-md-6">
+      <div class="stat-card bg-info">
+        <div class="stat-icon">
+          <i class="fas fa-cog"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ inProgressComplaints }}</h3>
+          <p>In_Progress</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-lg-6 col-md-6">
+      <div class="stat-card bg-success">
+        <div class="stat-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ resolvedComplaints }}</h3>
+          <p>Resolved</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enhanced Search Card -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h5 class="card-title mb-0">
+        <i class="fas fa-search me-2"></i>Search Complaints
+      </h5>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <div class="input-group">
+            <span class="input-group-text">
+              <i class="fas fa-search"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control form-control-lg"
+              placeholder="Search by ID, Title, Member, Category, Status, Priority..."
+              [(ngModel)]="searchTerm"
+              (input)="onSearchInput($event)"
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-text" *ngIf="searchTerm">
+            <i class="fas fa-info-circle me-1"></i>
+            Showing {{ filteredComplaints.length }} of {{ complaints.length }} complaints
+          </div>
+        </div>
+        <div class="col-md-4">
+          <button 
+            class="btn btn-outline-secondary w-100" 
+            (click)="clearSearch()"
+            [disabled]="!searchTerm"
+          >
+            <i class="fas fa-times me-2"></i>Clear Search
+          </button>
+        </div>
+      </div>
+      
+      <!-- Quick Status Search Buttons -->
+      <div class="mt-3">
+        <small class="text-muted">Quick search by status:</small>
+        <div class="btn-group btn-group-sm ms-2" role="group">
+          <button class="btn btn-outline-warning" (click)="quickSearchByStatus('Open')">Open</button>
+          <button class="btn btn-outline-info" (click)="quickSearchByStatus('In Progress')">In Progress</button>
+          <button class="btn btn-outline-success" (click)="quickSearchByStatus('Resolved')">Resolved</button>
+          <button class="btn btn-outline-secondary" (click)="quickSearchByStatus('Closed')">Closed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Card -->
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">
+        <i class="fas fa-clipboard-list me-2"></i>
+        {{ searchTerm ? 'Search Results' : 'All Complaints' }}
+      </h5>
+      <span class="badge bg-primary">
+        {{ searchTerm ? filteredComplaints.length + ' Found' : totalElements + ' Total' }}
+      </span>
+    </div>
+    
+    <div class="card-body p-0">
+      <!-- Loading State -->
+      <div *ngIf="isLoading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-3 text-muted">Loading complaints...</p>
+      </div>
+
+      <!-- Error State -->
+      <div *ngIf="error" class="alert alert-danger m-3">
+        <i class="fas fa-exclamation-triangle me-2"></i>{{ error }}
+        <button class="btn btn-sm btn-outline-danger ms-2" (click)="loadComplaints()">
+          Try Again
+        </button>
+      </div>
+
+      <!-- Complaints Table -->
+      <div class="table-responsive" *ngIf="!isLoading && !error && getComplaintsForCurrentPage().length > 0">
+        <table class="table table-hover mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>Complaint Details</th>
+              <th>Member</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Submission Date</th>
+              <th>Quick Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let complaint of getComplaintsForCurrentPage()" class="align-middle">
+              <td>
+                <div class="fw-bold text-primary">{{ complaint.id.toString() | slice:0:8 }}</div>
+                <div class="text-truncate" style="max-width: 200px;">{{ complaint.title }}</div>
+              </td>
+
+              <td>
+                <div class="fw-bold">{{ complaint.memberName }}</div>
+                <small class="text-muted">
+                  <i [class]="getContactPreferenceIcon(complaint.contactPreference)" class="me-1"></i>
+                  ID: {{ complaint.memberId }}
+                </small>
+              </td>
+
+              <td>
+                <span class="badge bg-light text-dark">{{ complaint.category }}</span>
+              </td>
+
+              <td>
+                <span [class]="getPriorityBadgeClass(complaint.priority)">
+                  {{ complaint.priority }}
+                </span>
+              </td>
+
+              <td>
+                <span [class]="getStatusBadgeClass(complaint.status)">
+                  {{ complaint.status }}
+                </span>
+              </td>
+
+              <td>
+                <div>{{ formatDate(complaint.submissionDate) }}</div>
+              </td>
+
+              <td>
+                <div class="btn-group" role="group">
+                  <button
+                    class="btn btn-sm btn-outline-info"
+                    (click)="viewComplaintDetails(complaint.id)"
+                    title="View Details"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </button>
+
+                  <button
+                    class="btn btn-sm btn-outline-warning"
+                    (click)="openUpdateStatusModal(complaint)"
+                    title="Update Status"
+                    [disabled]="isUpdatingStatus"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- No Results -->
+      <div *ngIf="!isLoading && !error && getComplaintsForCurrentPage().length === 0" class="text-center py-5">
+        <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+        <h5 class="text-muted">
+          {{ searchTerm ? 'No Search Results Found' : 'No Complaints Available' }}
+        </h5>
+        <p class="text-muted">
+          {{ searchTerm 
+            ? 'Try different search terms or clear the search to see all complaints.' 
+            : 'No complaints have been submitted yet.' }}
+        </p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button class="btn btn-outline-primary" (click)="refreshData()" *ngIf="!searchTerm">
+            <i class="fas fa-sync me-2"></i>Refresh Data
+          </button>
+          <button class="btn btn-outline-secondary" (click)="clearSearch()" *ngIf="searchTerm">
+            <i class="fas fa-times me-2"></i>Clear Search
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="card-footer" *ngIf="totalPages > 1 && getComplaintsForCurrentPage().length > 0">
+      <app-pagination
+        [currentPage]="currentPage"
+        [totalPages]="totalPages"
+        (pageChange)="onPageChange($event)">
+      </app-pagination>
+    </div>
+  </div>
+</div>
+
+<!-- REAL-TIME STATUS UPDATE MODAL -->
+<div class="modal fade" [class.show]="showUpdateStatusModal" [style.display]="showUpdateStatusModal ? 'block' : 'none'" *ngIf="showUpdateStatusModal">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-edit me-2"></i>Update Complaint Status
+        </h5>
+        <button type="button" class="btn-close" (click)="closeUpdateStatusModal()" [disabled]="isUpdatingStatus"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3" *ngIf="selectedComplaint">
+          <label class="form-label fw-bold">Complaint Details:</label>
+          <div class="card bg-light">
+            <div class="card-body py-2">
+              <div><strong>ID:</strong> {{ selectedComplaint.id.toString() | slice:0:8 }}</div>
+              <div><strong>Title:</strong> {{ selectedComplaint.title }}</div>
+              <div><strong>Current Status:</strong> 
+                <span [class]="getStatusBadgeClass(selectedComplaint.status)" class="ms-1">
+                  {{ selectedComplaint.status }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="statusSelect" class="form-label fw-bold">Select New Status: <span class="text-danger">*</span></label>
+          <select 
+            id="statusSelect"
+            class="form-select form-select-lg" 
+            [(ngModel)]="newStatus" 
+            required
+            [disabled]="isUpdatingStatus"
+          >
+            <option value="">-- Select Status --</option>
+            <option *ngFor="let status of statusOptions" [value]="status">
+              {{ status }}
+            </option>
+          </select>
+        </div>
+
+        <div class="alert alert-info" *ngIf="newStatus && !isUpdatingStatus">
+          <i class="fas fa-info-circle me-2"></i>
+          Status will be updated to: <strong>{{ newStatus }}</strong>
+        </div>
+
+        <div class="alert alert-success" *ngIf="isUpdatingStatus">
+          <i class="fas fa-sync fa-spin me-2"></i>
+          <strong>Updating status...</strong><br>
+          <small>Changes will appear instantly without page refresh!</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeUpdateStatusModal()" [disabled]="isUpdatingStatus">
+          <i class="fas fa-times me-2"></i>Cancel
+        </button>
+        <button 
+          type="button" 
+          class="btn btn-primary" 
+          (click)="updateComplaintStatus()"
+          [disabled]="!newStatus || isUpdatingStatus || newStatus === selectedComplaint?.status"
+        >
+          <span *ngIf="isUpdatingStatus" class="spinner-border spinner-border-sm me-2"></span>
+          <i *ngIf="!isUpdatingStatus" class="fas fa-save me-2"></i>
+          {{ isUpdatingStatus ? 'Updating...' : 'Update Status' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop fade show" *ngIf="showUpdateStatusModal" (click)="closeUpdateStatusModal()"></div>
